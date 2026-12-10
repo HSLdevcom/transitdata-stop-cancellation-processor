@@ -1,0 +1,42 @@
+---
+name: CI/CD
+
+permissions:
+  contents: read
+  packages: read
+
+"on":
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  merge_group:
+
+jobs:
+  ci-cd:
+    uses: HSLdevcom/transitdata-shared-workflows/.github/workflows/ci-cd-java.yml@cf3b4bc84592515ef2b9fd12a7956ae790be5bff  # 1.1.2
+    # The shared workflow declares no workflow_call secrets, so they cannot be passed one by one.
+    secrets: inherit  # zizmor: ignore[secrets-inherit]
+    with:
+      runTestsInsideDocker: true
+
+  publish-edge:
+    name: Publish edge Docker tag
+    needs: ci-cd
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: docker-hub-release
+    permissions:
+      contents: read
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3.7.0
+        with:
+          username: ${{ secrets.DOCKER_HUB_INFODEVOPS_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_INFODEVOPS_TOKEN }}
+      - name: Tag the main image as edge
+        run: docker buildx imagetools create --tag hsldevcom/transitdata-stop-cancellation-processor:edge hsldevcom/transitdata-stop-cancellation-processor:main
