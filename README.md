@@ -1,8 +1,6 @@
-master: [![Build Status](https://travis-ci.org/HSLdevcom/transitdata-stop-cancellation-processor.svg?branch=master)](https://travis-ci.org/HSLdevcom/transitdata-stop-cancellation-processor)  
-
-develop: [![Build Status](https://travis-ci.org/HSLdevcom/transitdata-stop-cancellation-processor.svg?branch=develop)](https://travis-ci.org/HSLdevcom/transitdata-stop-cancellation-processor)
-
 # transitdata-stop-cancellation-processor
+
+[![CI/CD](https://github.com/HSLdevcom/transitdata-stop-cancellation-processor/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/HSLdevcom/transitdata-stop-cancellation-processor/actions/workflows/ci-cd.yml)
 
 This project is part of the [Transitdata Pulsar-pipeline](https://github.com/HSLdevcom/transitdata).
 
@@ -18,13 +16,25 @@ This project depends on [transitdata-common](https://github.com/HSLdevcom/transi
 
 ### Locally
 
-- ```mvn compile```  
-- ```mvn package```  
+The build needs Java 25 and reads `transitdata-common` from GitHub Packages, so export a token with
+`read:packages` first: `export GITHUB_TOKEN=<token>`.
+
+- `./mvnw compile`
+- `./mvnw package`
 
 ### Docker image
 
 - Run [this script](build-image.sh) to build the Docker image
 
+CI/CD runs the shared [`ci-cd-java.yml`](https://github.com/HSLdevcom/transitdata-shared-workflows)
+workflow from [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml). Pushes to `main`
+publish `:main`, `:edge` and `:sha-<commit>`; `v*` tags publish the release version.
+
+## Tests
+
+- Unit tests: classes under `src/test` with suffix `*Test.java`, run with `./mvnw test`
+- Integration tests: classes with suffix `*IT.java` (Testcontainers, needs Docker), run with
+  `./mvnw verify`
 
 ## Running
 
@@ -36,4 +46,4 @@ Requirements:
 
 Launch Docker container with
 
-```docker-compose -f compose-config-file.yml up <service-name>```   
+```docker-compose -f compose-config-file.yml up <service-name>```

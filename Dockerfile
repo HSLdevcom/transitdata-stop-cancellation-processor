@@ -1,7 +1,23 @@
-FROM eclipse-temurin:11-alpine
-#Install curl for health check
-RUN apk add --no-cache curl
-ADD target/transitdata-stop-cancellation-processor.jar /usr/app/transitdata-stop-cancellation-processor.jar
-COPY start-application.sh /
-RUN chmod +x /start-application.sh
-CMD ["/start-application.sh"]
+# syntax=docker/dockerfile:1
+# check=error=true
+
+FROM hsldevcom/infodevops-docker-base-images:1.1.1-25-java-jdk AS build
+WORKDIR /usr/app
+
+ARG GITHUB_ACTOR=github-actions
+
+COPY mvnw pom.xml ./
+COPY .mvn .mvn
+COPY .mvn/settings.xml /root/.m2/settings.xml
+COPY src src
+
+RUN --mount=type=secret,id=github_token \
+    GITHUB_TOKEN="$(cat /run/secrets/github_token)" && \
+    export GITHUB_TOKEN GITHUB_ACTOR && \
+    ./mvnw -B package -DskipTests
+
+FROM hsldevcom/infodevops-docker-base-images:1.1.1-25-java-jre
+RUN useradd --system --uid 10001 --no-create-home app
+COPY --from=build /usr/app/target/transitdata-stop-cancellation-processor.jar /usr/app/transitdata-stop-cancellation-processor.jar
+USER 10001
+ENTRYPOINT ["java", "-XX:InitialRAMPercentage=10.0", "-XX:MaxRAMPercentage=50.0", "-XX:+ExitOnOutOfMemoryError", "-jar", "/usr/app/transitdata-stop-cancellation-processor.jar"]
